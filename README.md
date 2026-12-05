@@ -45,3 +45,7 @@ Option 4 asks for wrap rules as `left,right` pairs and base strings separated by
 Wrap rules:   a,a b,b
 Base strings: eps a b
 ```
+
+## License
+
+[MIT](LICENSE)
