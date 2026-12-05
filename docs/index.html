@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palindrome & Pattern Generator</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1c1c1a; --muted: #6b6b66; --line: #e3e3de;
+    --accent: #2f5bd3; --ok: #1f7a4a; --ok-bg: #e7f4ec; --bad: #b3261e; --bad-bg: #fbeaea;
+    --chip: #f1f1ed; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --card: #1f1f1d; --ink: #ecece8; --muted: #9a9a94; --line: #34342f;
+      --accent: #7b9cff; --ok: #6fd39b; --ok-bg: #1c3227; --bad: #ff8a80; --bad-bg: #3a1f1d; --chip: #2a2a27;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  select, input[type=text], input[type=number] {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--bg); color: var(--ink); font: inherit; }
+  input.mono, .mono { font-family: var(--mono); }
+  select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .grammar { font-family: var(--mono); font-size: 17px; margin: 14px 0 2px; overflow-wrap: anywhere; }
+  .note { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .row input[type=number] { width: 80px; }
+  .count { font-size: 13px; color: var(--muted); margin: 12px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 360px; overflow: auto; }
+  .chip { font-family: var(--mono); background: var(--chip); border: 0; color: var(--ink);
+          border-radius: 5px; padding: 3px 8px; font-size: 14px; cursor: pointer; }
+  .chip:hover { outline: 1px solid var(--accent); }
+  .verdict { margin-top: 14px; padding: 10px 12px; border-radius: 7px; font-weight: 600; }
+  .verdict.ok { background: var(--ok-bg); color: var(--ok); }
+  .verdict.bad { background: var(--bad-bg); color: var(--bad); }
+  .verdict span { font-weight: 400; color: var(--ink); }
+  .steps { font-family: var(--mono); margin: 10px 0 0; overflow-wrap: anywhere; }
+  .leftover { background: var(--bad-bg); color: var(--bad); border-radius: 3px; padding: 0 2px; }
+  svg text { font-family: var(--mono); fill: var(--ink); }
+  svg .nt { fill: var(--accent); font-weight: 700; }
+  svg line { stroke: var(--line); stroke-width: 1.5; }
+  .tree { margin-top: 12px; overflow-x: auto; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  .form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 12px; }
+  @media (max-width: 760px) { .form { grid-template-columns: 1fr; } }
+  button { padding: 9px 16px; border: 0; border-radius: 7px; background: var(--accent); color: #fff;
+           font: inherit; font-weight: 600; cursor: pointer; }
+  .err { color: var(--bad); font-size: 13px; margin-top: 8px; min-height: 1em; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Palindrome &amp; Pattern Generator</h1>
+  <p class="sub">Context-free grammars of the form S → xSy | … | base. Generate a language's strings, or test one and see its derivation.</p>
+
+  <section class="card">
+    <label for="lang">Language</label>
+    <select id="lang"></select>
+    <div class="grammar" id="grammar"></div>
+    <div class="note" id="note"></div>
+
+    <details>
+      <summary>Add your own language</summary>
+      <div class="form">
+        <div><label for="c-wraps">Wrap rules (left,right)</label><input id="c-wraps" class="mono" type="text" placeholder="a,a b,b"></div>
+        <div><label for="c-bases">Base strings (eps = ε)</label><input id="c-bases" class="mono" type="text" placeholder="eps a b"></div>
+        <div><label for="c-name">Name</label><input id="c-name" type="text" placeholder="Custom language"></div>
+        <button id="c-add" type="button">Add</button>
+      </div>
+      <div class="err" id="c-err" role="alert"></div>
+    </details>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Generate</h2>
+      <label for="len">Strings up to length</label>
+      <div class="row">
+        <input id="len-range" type="range" min="0" max="24" value="6" aria-label="Maximum length">
+        <input id="len" type="number" min="0" max="200" value="6">
+      </div>
+      <div class="count" id="count"></div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="card">
+      <h2>Test a string</h2>
+      <label for="test">String (leave empty for ε)</label>
+      <input id="test" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="abcba">
+      <div id="result" aria-live="polite"></div>
+      <div class="tree" id="tree"></div>
+    </section>
+  </div>
+
+  <footer id="footer">Python version: <span class="mono">palindrome_pattern_generator.py</span>. Click a generated string to test it.</footer>
+</main>
+
+<script>
+// Port of the Language class in ../palindrome_pattern_generator.py; keep the two in step.
+class Language {
+  constructor(name, wraps, bases, note = "") {
+    if (wraps.some(([l, r]) => l + r === "")) throw new Error("A rule S → S would loop forever; each wrap must add a symbol.");
+    if (!bases.length) throw new Error("At least one base string is needed, or the grammar never finishes.");
+    Object.assign(this, { name, wraps, bases, note });
+  }
+
+  grammar() {
+    return "S → " + [...this.wraps.map(([l, r]) => `${l}S${r}`), ...this.bases.map(b => b || "ε")].join(" | ");
+  }
+
+  // All strings with length <= maxLen, shortest first; stops once `limit` strings are found.
+  generate(maxLen, limit = Infinity) {
+    const found = new Set(this.bases.filter(b => b.length <= maxLen));
+    let frontier = [...found];
+    while (frontier.length && found.size < limit) {
+      const next = [];
+      for (const s of frontier)
+        for (const [l, r] of this.wraps) {
+          const t = l + s + r;
+          if (t.length <= maxLen && !found.has(t)) { found.add(t); next.push(t); }
+        }
+      frontier = next;
+    }
+    return [...found].sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
+  }
+
+  // Rules used to derive s, outermost first, or null. Iterative DFS over slices s[i:j].
+  derive(s) {
+    const parent = new Map([[`0,${s.length}`, null]]);
+    const stack = [[0, s.length]];
+    while (stack.length) {
+      let [i, j] = stack.pop();
+      if (this.bases.includes(s.slice(i, j))) {
+        const rules = [["base", s.slice(i, j)]];
+        let p;
+        while ((p = parent.get(`${i},${j}`))) { [[i, j]] = p; rules.push(["wrap", p[1], p[2]]); }
+        return rules.reverse();
+      }
+      for (const [l, r] of [...this.wraps].reverse()) {
+        if (j - i >= l.length + r.length && s.startsWith(l, i) && s.slice(i, j).endsWith(r)) {
+          const inner = [i + l.length, j - r.length], key = inner.join();
+          if (!parent.has(key)) { parent.set(key, [[i, j], l, r]); stack.push(inner); }
+        }
+      }
+    }
+    return null;
+  }
+
+  derivationSteps(s) {
+    const rules = this.derive(s);
+    if (!rules) return null;
+    const steps = ["S"];
+    let left = "", right = "";
+    for (const rule of rules) {
+      if (rule[0] === "wrap") { left += rule[1]; right = rule[2] + right; steps.push(`${left}S${right}`); }
+      else steps.push(left + rule[1] + right || "ε");
+    }
+    return steps.join(" ⇒ ");
+  }
+
+  // Peel matching outer layers as far as possible; returns [start, end] of what is left.
+  whyRejected(s) {
+    let i = 0, j = s.length;
+    outer: while (!this.bases.includes(s.slice(i, j))) {
+      for (const [l, r] of this.wraps) {
+        if (j - i >= l.length + r.length && s.startsWith(l, i) && s.slice(i, j).endsWith(r)) {
+          i += l.length; j -= r.length; continue outer;
+        }
+      }
+      break;
+    }
+    return [i, j];
+  }
+}
+
+const LANGUAGES = [
+  new Language("L = { wcwᴿ | w ∈ {a,b}* }", [["a", "a"], ["b", "b"]], ["c"], "Palindromes with a centre marker c"),
+  new Language("L = { aⁿbⁿ | n ≥ 0 }", [["a", "b"]], [""], "Equal a's followed by equal b's"),
+  new Language("L = { wwᴿ | w ∈ {a,b}* }", [["a", "a"], ["b", "b"]], [""], "Even-length palindromes"),
+  new Language("L = { all palindromes over {a,b} }", [["a", "a"], ["b", "b"]], ["", "a", "b"], "Odd and even palindromes"),
+  new Language("L = { aⁿbⁿ | n ≥ 1 }", [["a", "b"]], ["ab"], "Like aⁿbⁿ but the empty string is not allowed"),
+  new Language("L = { 0ⁿ1²ⁿ | n ≥ 0 }", [["0", "11"]], [""], "Every 0 is matched by two 1's"),
+];
+const GENERATE_LIMIT = 2000;  // palindromes double every 2 characters
+const TREE_MAX_STEPS = 40;
+
+// ------------------------------------------------------------------ UI
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const lang = () => LANGUAGES[+$("lang").value];
+
+function fillLanguages(selected = 0) {
+  $("lang").replaceChildren(...LANGUAGES.map((l, i) => el("option", { value: i, textContent: l.name })));
+  $("lang").value = selected;
+}
+
+function renderLanguage() {
+  $("grammar").textContent = lang().grammar();
+  $("note").textContent = lang().note;
+  renderGenerate();
+  renderTest();
+}
+
+function renderGenerate() {
+  const n = Math.max(0, Math.min(200, parseInt($("len").value, 10) || 0));
+  const strings = lang().generate(n, GENERATE_LIMIT).slice(0, GENERATE_LIMIT);
+  $("count").textContent = strings.length >= GENERATE_LIMIT
+    ? `Too many strings: showing the first ${GENERATE_LIMIT}. Choose a smaller length for the full list.`
+    : `${strings.length} string(s) of length ≤ ${n}`;
+  $("chips").replaceChildren(...strings.map(s => {
+    const b = el("button", { className: "chip", type: "button", textContent: s || "ε", title: `length ${s.length}` });
+    b.onclick = () => { $("test").value = s; renderTest(); };
+    return b;
+  }));
+}
+
+function renderTest() {
+  const s = $("test").value.trim();
+  const steps = lang().derivationSteps(s);
+  if (steps) {
+    $("result").replaceChildren(
+      el("div", { className: "verdict ok" }, "Accepted ✔ ", el("span", { textContent: `“${s || "ε"}” is in the language` })),
+      el("div", { className: "steps", textContent: steps }));
+    drawTree(lang().derive(s));
+  } else {
+    const [i, j] = lang().whyRejected(s);
+    $("result").replaceChildren(
+      el("div", { className: "verdict bad" }, "Rejected ✘ ", el("span", { textContent: "no rule can produce the part left over" })),
+      el("div", { className: "steps" }, s.slice(0, i),
+        el("span", { className: "leftover", textContent: s.slice(i, j) || "ε" }), s.slice(j)));
+    $("tree").replaceChildren();
+  }
+}
+
+// Parse tree: one S per level, wrap symbols either side, base string at the bottom.
+function drawTree(rules) {
+  if (rules.length > TREE_MAX_STEPS) {
+    $("tree").replaceChildren(el("p", { className: "note", textContent: `Parse tree hidden: ${rules.length} steps (shown up to ${TREE_MAX_STEPS}).` }));
+    return;
+  }
+  const NS = "http://www.w3.org/2000/svg", gap = 44, cx = 160, dx = 70;
+  const svg = document.createElementNS(NS, "svg");
+  const add = (tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    svg.append(e);
+  };
+  rules.forEach((rule, k) => {
+    const y = 20 + k * gap, y2 = y + gap;
+    add("text", { x: cx, y, "text-anchor": "middle", class: "nt" }, "S");
+    const kids = rule[0] === "wrap"
+      ? [[cx - dx, rule[1]], [cx + dx, rule[2]]].filter(([, t]) => t)
+      : [[cx, rule[1] || "ε"]];
+    for (const [x, t] of kids) {
+      add("line", { x1: cx, y1: y + 6, x2: x, y2: y2 - 14 });
+      add("text", { x, y: y2, "text-anchor": "middle" }, t);
+    }
+    if (rule[0] === "wrap") add("line", { x1: cx, y1: y + 6, x2: cx, y2: y2 - 14 });
+  });
+  const h = 20 + rules.length * gap + 10;
+  svg.setAttribute("viewBox", `0 0 ${cx * 2} ${h}`);
+  svg.setAttribute("width", cx * 2);
+  svg.setAttribute("height", h);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Parse tree");
+  $("tree").replaceChildren(svg);
+}
+
+function addCustom() {
+  try {
+    const wraps = $("c-wraps").value.split(/\s+/).filter(Boolean).map(w => {
+      const k = w.indexOf(",");
+      if (k < 0) throw new Error("Each wrap rule must look like left,right");
+      return [w.slice(0, k), w.slice(k + 1)];
+    });
+    const bases = $("c-bases").value.split(/\s+/).filter(Boolean).map(b => b.toLowerCase() === "eps" ? "" : b);
+    LANGUAGES.push(new Language($("c-name").value.trim() || "Custom language", wraps, bases, "User-defined"));
+    fillLanguages(LANGUAGES.length - 1);
+    $("c-err").textContent = "";
+    renderLanguage();
+  } catch (e) {
+    $("c-err").textContent = `Could not add language: ${e.message}`;
+  }
+}
+
+$("lang").onchange = renderLanguage;
+$("len-range").oninput = () => { $("len").value = $("len-range").value; renderGenerate(); };
+$("len").oninput = () => { $("len-range").value = $("len").value; renderGenerate(); };
+$("test").oninput = renderTest;
+$("c-add").onclick = addCustom;
+fillLanguages();
+renderLanguage();
+
+// ------------------------------------------------------------------ self-test (open with #test)
+function selfTest() {
+  const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const [wcw, anbn, wwr, pal, anbn1, zeroOnes] = LANGUAGES;
+  ok(eq(wcw.generate(5), ["c", "aca", "bcb", "aacaa", "abcba", "bacab", "bbcbb"]), "wcw generate");
+  ok(eq(anbn.generate(6), ["", "ab", "aabb", "aaabbb"]), "anbn generate");
+  ok(eq(anbn1.generate(4), ["ab", "aabb"]), "anbn1 generate");
+  ok(eq(zeroOnes.generate(6), ["", "011", "001111"]), "0n12n generate");
+  ok(wcw.derivationSteps("abcba") === "S ⇒ aSa ⇒ abSba ⇒ abcba", "wcw steps");
+  ok(anbn.derivationSteps("") === "S ⇒ ε", "anbn eps");
+  ok(anbn.derive("aabb") && !anbn.derive("abab") && !anbn.derive("aab"), "anbn derive");
+  ok(wwr.derive("abba") && !wwr.derive("aba"), "wwr derive");
+  ok(pal.derive("aba") && pal.derive("") && !pal.derive("ab"), "pal derive");
+  const [i, j] = wcw.whyRejected("abcaa");
+  ok(!wcw.derive("abba") && "abcaa".slice(i, j) === "bca", "whyRejected");
+  ok(wcw.derive("a".repeat(3000) + "c" + "a".repeat(3000)), "long string");
+  ok(2000 <= pal.generate(60, 2000).length, "limit");
+  // brute force must agree with the generator
+  for (const l of LANGUAGES.slice(0, 6)) {
+    const alphabet = [...new Set(l.wraps.flat().join("") + l.bases.join(""))];
+    let all = [""], brute = new Set();
+    for (let n = 0; n <= 6; n++) {
+      for (const s of all) if (l.derive(s)) brute.add(s);
+      all = all.flatMap(s => alphabet.map(c => s + c));
+    }
+    ok(eq([...brute].sort(), [...l.generate(6)].sort()), "brute force " + l.name);
+  }
+  return "All self-tests passed.";
+}
+if (location.hash === "#test") {
+  let msg;
+  try { msg = selfTest(); } catch (e) { msg = "Self-test FAILED: " + e.message; }
+  console.log(msg);
+  $("footer").textContent = msg;
+}
+</script>
+</body>
+</html>

@@ -26,6 +26,12 @@ where `S` wraps itself in matching outer symbols and stops at a base string.
 | { aⁿbⁿ \| n ≥ 1 } | S → aSb \| ab |
 | { 0ⁿ1²ⁿ \| n ≥ 0 } | S → 0S11 \| ε |
 
+## Web version
+
+[`docs/index.html`](docs/index.html) is the same tool as a single web page: pick a language, drag a slider to generate strings, and type a string to see its derivation and parse tree. Open the file in any browser, or view it online at https://rk0444.github.io/palindrome/ once GitHub Pages is turned on (Settings → Pages → branch `main`, folder `/docs`).
+
+The page keeps its own JavaScript copy of the grammar logic, so a change to `Language` in the Python file needs the same change there. Add `#test` to the page URL to run its self-test.
+
 ## Usage
 
 Requires Python 3.7+ and no other packages.
