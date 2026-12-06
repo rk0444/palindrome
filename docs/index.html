@@ -4,110 +4,219 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Palindrome & Pattern Generator</title>
+<meta name="description" content="Generate and test strings of context-free languages like palindromes and aⁿbⁿ, with step-by-step derivations and parse trees.">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f7f7f5; --card: #ffffff; --ink: #1c1c1a; --muted: #6b6b66; --line: #e3e3de;
-    --accent: #2f5bd3; --ok: #1f7a4a; --ok-bg: #e7f4ec; --bad: #b3261e; --bad-bg: #fbeaea;
-    --chip: #f1f1ed; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --bg: #f6f5f1; --card: #ffffff; --ink: #191917; --muted: #66665f; --line: #e4e2db; --soft: #f0efea;
+    --accent: #1d5fd1; --accent-bg: #e9f0fc; --ok: #17723f; --ok-bg: #e5f3ea; --bad: #b0281f; --bad-bg: #fbe9e7;
+    --mark: #fff1c2; --mark-ink: #6b4b00;
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --r: 10px; --shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 20px -12px rgb(0 0 0 / .18);
+    --ease: cubic-bezier(.2, .7, .2, 1);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #161615; --card: #1f1f1d; --ink: #ecece8; --muted: #9a9a94; --line: #34342f;
-      --accent: #7b9cff; --ok: #6fd39b; --ok-bg: #1c3227; --bad: #ff8a80; --bad-bg: #3a1f1d; --chip: #2a2a27;
+      --bg: #141413; --card: #1d1d1b; --ink: #edede8; --muted: #a1a19a; --line: #32322e; --soft: #262624;
+      --accent: #82a8ff; --accent-bg: #1d2a45; --ok: #74d6a0; --ok-bg: #173326; --bad: #ff8f85; --bad-bg: #3b1d1a;
+      --mark: #4a3a10; --mark-ink: #ffd772; --shadow: 0 1px 2px rgb(0 0 0 / .3);
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
-  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  h2 { font-size: 16px; margin: 0 0 12px; }
-  .sub { color: var(--muted); margin: 0 0 24px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-  select, input[type=text], input[type=number] {
-    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px;
-    background: var(--bg); color: var(--ink); font: inherit; }
-  input.mono, .mono { font-family: var(--mono); }
-  select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .grammar { font-family: var(--mono); font-size: 17px; margin: 14px 0 2px; overflow-wrap: anywhere; }
-  .note { color: var(--muted); font-size: 13px; }
-  .row { display: flex; gap: 12px; align-items: center; }
-  .row input[type=range] { flex: 1; accent-color: var(--accent); }
-  .row input[type=number] { width: 80px; }
-  .count { font-size: 13px; color: var(--muted); margin: 12px 0 8px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 360px; overflow: auto; }
-  .chip { font-family: var(--mono); background: var(--chip); border: 0; color: var(--ink);
-          border-radius: 5px; padding: 3px 8px; font-size: 14px; cursor: pointer; }
-  .chip:hover { outline: 1px solid var(--accent); }
-  .verdict { margin-top: 14px; padding: 10px 12px; border-radius: 7px; font-weight: 600; }
-  .verdict.ok { background: var(--ok-bg); color: var(--ok); }
-  .verdict.bad { background: var(--bad-bg); color: var(--bad); }
-  .verdict span { font-weight: 400; color: var(--ink); }
-  .steps { font-family: var(--mono); margin: 10px 0 0; overflow-wrap: anywhere; }
-  .leftover { background: var(--bad-bg); color: var(--bad); border-radius: 3px; padding: 0 2px; }
-  svg text { font-family: var(--mono); fill: var(--ink); }
-  svg .nt { fill: var(--accent); font-weight: 700; }
-  svg line { stroke: var(--line); stroke-width: 1.5; }
-  .tree { margin-top: 12px; overflow-x: auto; }
-  details { margin-top: 16px; }
-  summary { cursor: pointer; color: var(--accent); font-size: 14px; }
-  .form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 12px; }
-  @media (max-width: 760px) { .form { grid-template-columns: 1fr; } }
-  button { padding: 9px 16px; border: 0; border-radius: 7px; background: var(--accent); color: #fff;
-           font: inherit; font-weight: 600; cursor: pointer; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .skip { position: absolute; left: 12px; top: -60px; background: var(--accent); color: #fff; padding: 10px 14px; border-radius: 8px; z-index: 10; }
+  .skip:focus { top: 12px; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mono { font-family: var(--mono); }
+
+  /* top bar */
+  .bar { border-bottom: 1px solid var(--line); }
+  .bar .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 60px; gap: 16px; }
+  .brand { font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .brand b { font-family: var(--mono); font-size: 13px; background: var(--ink); color: var(--bg); border-radius: 6px; padding: 3px 7px; }
+  .bar nav { display: flex; gap: 4px; }
+  .bar nav a { color: var(--muted); text-decoration: none; font-size: 14px; padding: 10px 12px; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center;
+               transition: color .15s, background .15s; }
+  .bar nav a:hover { color: var(--ink); background: var(--soft); }
+
+  /* intro */
+  header.intro { padding: 44px 0 24px; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.025em; margin: 0 0 10px; font-weight: 700; }
+  .lede { color: var(--muted); font-size: 17px; max-width: 640px; margin: 0; }
+  .lede code { font-family: var(--mono); color: var(--ink); font-size: 15px; }
+  [data-enter] { animation: enter .6s var(--ease) both; }
+  [data-enter="2"] { animation-delay: .08s; } [data-enter="3"] { animation-delay: .16s; }
+  @keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+
+  /* language cards */
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin: 0 0 12px; }
+  .langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .lang { text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+          padding: 14px 16px; cursor: pointer; box-shadow: var(--shadow); transition: transform .18s var(--ease), border-color .18s, background .18s; }
+  .lang:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .lang:active { transform: translateY(0) scale(.99); }
+  .lang[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); box-shadow: inset 0 0 0 1px var(--accent); }
+  .lang .name { font-weight: 600; display: block; }
+  .lang .g { font-family: var(--mono); font-size: 13px; color: var(--accent); display: block; margin: 4px 0 2px; overflow-wrap: anywhere; }
+  .lang .n { font-size: 13px; color: var(--muted); }
+  .lang.add { border-style: dashed; box-shadow: none; background: transparent; display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  .lang.add span { font-size: 22px; line-height: 1; }
+
+  .custom { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+  .custom[hidden] { display: none; }
+  .form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
   .err { color: var(--bad); font-size: 13px; margin-top: 8px; min-height: 1em; }
-  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+
+  /* workspace */
+  .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; margin: 28px 0 0; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; box-shadow: var(--shadow); }
+  .card h3 { font-size: 18px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .card .hint { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  input[type=text], input[type=number] { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+         background: var(--bg); color: var(--ink); font: inherit; transition: border-color .15s, box-shadow .15s; }
+  input:hover { border-color: color-mix(in srgb, var(--ink) 25%, var(--line)); }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  input.big { font-family: var(--mono); font-size: 18px; letter-spacing: .02em; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .row input[type=range] { flex: 1; accent-color: var(--accent); min-height: 44px; }
+  .row input[type=number] { width: 84px; }
+  .count { font-size: 13px; color: var(--muted); margin: 14px 0 10px; }
+  .count b { color: var(--ink); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 420px; overflow: auto; padding: 2px; }
+  .chip { font-family: var(--mono); font-size: 14px; background: var(--soft); color: var(--ink); border: 1px solid transparent; border-radius: 6px;
+          padding: 6px 10px; min-height: 34px; cursor: pointer; transition: transform .15s var(--ease), border-color .15s, background .15s; }
+  .chip:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--card); }
+  .chip:active { transform: translateY(0) scale(.97); }
+  .chip.no { color: var(--bad); }
+  .tries { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+  button.primary { min-height: 44px; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg);
+         font: inherit; font-weight: 600; cursor: pointer; transition: transform .15s var(--ease), opacity .15s; }
+  button.primary:hover { transform: translateY(-1px); opacity: .9; }
+  button.primary:active { transform: translateY(1px) scale(.98); }
+
+  /* result */
+  .verdict { margin-top: 18px; padding: 12px 14px; border-radius: 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .verdict strong { font-size: 15px; }
+  .verdict.ok { background: var(--ok-bg); } .verdict.ok strong { color: var(--ok); }
+  .verdict.bad { background: var(--bad-bg); } .verdict.bad strong { color: var(--bad); }
+  .verdict span { color: var(--ink); font-size: 14px; }
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 16px 0 0; font-family: var(--mono); font-size: 15px; }
+  .steps li { counter-increment: step; display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
+  .steps li:last-child { border-bottom: 0; }
+  .steps li::before { content: counter(step); color: var(--muted); font-size: 12px; min-width: 18px; padding-top: 2px; }
+  .steps .r { color: var(--muted); font-size: 12px; margin-left: auto; padding-left: 12px; white-space: nowrap; }
+  .steps .more { color: var(--muted); font-family: var(--sans); font-size: 13px; }
+  .nt { color: var(--accent); font-weight: 600; }
+  mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padding: 0 1px; }
+  .peel { font-family: var(--mono); font-size: 18px; margin-top: 14px; overflow-wrap: anywhere; }
+  .peel .gone { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+  .peel .left { background: var(--bad-bg); color: var(--bad); border-radius: 4px; padding: 1px 3px; font-weight: 600; }
+  .why { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+
+  .tree { margin-top: 18px; overflow-x: auto; border-top: 1px solid var(--line); padding-top: 14px; }
+  .tree svg { display: block; margin: 0 auto; }
+  .tree text { font-family: var(--mono); font-size: 15px; fill: var(--ink); dominant-baseline: central; }
+  .tree .s circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; }
+  .tree .s text { fill: var(--accent); font-weight: 600; }
+  .tree .t rect { fill: var(--soft); stroke: var(--line); }
+  .tree line { stroke: color-mix(in srgb, var(--muted) 55%, transparent); stroke-width: 1.3; }
+  .tree.play g { animation: enter .35s var(--ease) both; }
+
+  footer { margin: 40px 0 0; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 20px 24px 36px; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .form { grid-template-columns: 1fr; }
+    header.intro { padding-top: 32px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .bar nav a { white-space: nowrap; padding: 10px 8px; }
+    .brand span { display: none; }
+    .langs { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lang { padding: 10px 12px; font-size: 14px; }
+    .lang .n { display: none; }
+    .lang .g { font-size: 12px; }
+    .card { padding: 18px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Palindrome &amp; Pattern Generator</h1>
-  <p class="sub">Context-free grammars of the form S → xSy | … | base. Generate a language's strings, or test one and see its derivation.</p>
+<a class="skip" href="#workspace">Skip to the tools</a>
+<div class="bar">
+  <div class="wrap">
+    <div class="brand"><b>S→aSa</b> <span>Pattern Generator</span></div>
+    <nav aria-label="Project links">
+      <a href="#test" id="run-tests">Run self-test</a>
+      <a href="https://github.com/rk0444/palindrome">GitHub</a>
+    </nav>
+  </div>
+</div>
 
-  <section class="card">
-    <label for="lang">Language</label>
-    <select id="lang"></select>
-    <div class="grammar" id="grammar"></div>
-    <div class="note" id="note"></div>
+<main class="wrap">
+  <header class="intro">
+    <h1 data-enter>Palindrome &amp; Pattern Generator</h1>
+    <p class="lede" data-enter="2">Context-free grammars of the form <code>S → xSy | … | base</code>. Pick a language, list its strings, or test one and watch the grammar derive it.</p>
+  </header>
 
-    <details>
-      <summary>Add your own language</summary>
-      <div class="form">
-        <div><label for="c-wraps">Wrap rules (left,right)</label><input id="c-wraps" class="mono" type="text" placeholder="a,a b,b"></div>
-        <div><label for="c-bases">Base strings (eps = ε)</label><input id="c-bases" class="mono" type="text" placeholder="eps a b"></div>
-        <div><label for="c-name">Name</label><input id="c-name" type="text" placeholder="Custom language"></div>
-        <button id="c-add" type="button">Add</button>
-      </div>
+  <section aria-labelledby="langs-h" data-enter="3">
+    <h2 id="langs-h">Language</h2>
+    <div class="langs" id="langs"></div>
+    <div class="custom" id="custom" hidden>
+      <form class="form" id="c-form">
+        <div><label for="c-wraps">Wrap rules (left,right)</label><input id="c-wraps" class="mono" type="text" placeholder="a,a b,b" autocomplete="off"></div>
+        <div><label for="c-bases">Base strings (eps = ε)</label><input id="c-bases" class="mono" type="text" placeholder="eps a b" autocomplete="off"></div>
+        <div><label for="c-name">Name</label><input id="c-name" type="text" placeholder="Custom language" autocomplete="off"></div>
+        <button class="primary" type="submit">Add language</button>
+      </form>
       <div class="err" id="c-err" role="alert"></div>
-    </details>
+    </div>
   </section>
 
-  <div class="grid">
-    <section class="card">
-      <h2>Generate</h2>
-      <label for="len">Strings up to length</label>
+  <div class="grid" id="workspace">
+    <section class="card" aria-labelledby="gen-h">
+      <h3 id="gen-h">Generate strings</h3>
+      <p class="hint">Every string up to a length, shortest first. Click one to test it.</p>
+      <label for="len">Maximum length</label>
       <div class="row">
-        <input id="len-range" type="range" min="0" max="24" value="6" aria-label="Maximum length">
+        <input id="len-range" type="range" min="0" max="24" value="6" aria-label="Maximum length slider">
         <input id="len" type="number" min="0" max="200" value="6">
       </div>
-      <div class="count" id="count"></div>
+      <div class="count" id="count" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
     </section>
 
-    <section class="card">
-      <h2>Test a string</h2>
-      <label for="test">String (leave empty for ε)</label>
-      <input id="test" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="abcba">
+    <section class="card" aria-labelledby="test-h">
+      <h3 id="test-h">Test a string</h3>
+      <p class="hint">Checks as you type. Leave it empty to test ε.</p>
+      <label for="test">String</label>
+      <input id="test" class="big" type="text" autocomplete="off" spellcheck="false" placeholder="abcba">
+      <div class="tries" id="tries"></div>
       <div id="result" aria-live="polite"></div>
       <div class="tree" id="tree"></div>
     </section>
   </div>
-
-  <footer id="footer">Python version: <span class="mono">palindrome_pattern_generator.py</span>. Click a generated string to test it.</footer>
 </main>
+
+<footer>
+  <div class="wrap">
+    <span id="footer">Same logic as <span class="mono">palindrome_pattern_generator.py</span>.</span>
+    <span>MIT licence · <a href="https://github.com/rk0444/palindrome">Source on GitHub</a></span>
+  </div>
+</footer>
 
 <script>
 // Port of the Language class in ../palindrome_pattern_generator.py; keep the two in step.
@@ -201,87 +310,159 @@ const TREE_MAX_STEPS = 40;
 // ------------------------------------------------------------------ UI
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const lang = () => LANGUAGES[+$("lang").value];
+const STEPS_SHOWN = 12;  // longer derivations show the first and last few steps
+let current = 0;
+const lang = () => LANGUAGES[current];
 
-function fillLanguages(selected = 0) {
-  $("lang").replaceChildren(...LANGUAGES.map((l, i) => el("option", { value: i, textContent: l.name })));
-  $("lang").value = selected;
+function selectLanguage(i) {
+  current = i;
+  renderLangs();
+  renderGenerate();
+  renderTries();
+  renderTest(true);
 }
 
-function renderLanguage() {
-  $("grammar").textContent = lang().grammar();
-  $("note").textContent = lang().note;
-  renderGenerate();
-  renderTest();
+function renderLangs() {
+  const cards = LANGUAGES.map((l, i) => {
+    const b = el("button", { type: "button", className: "lang" },
+      el("span", { className: "name", textContent: l.name }),
+      el("span", { className: "g", textContent: l.grammar() }),
+      el("span", { className: "n", textContent: l.note }));
+    b.setAttribute("aria-pressed", i === current);
+    b.onclick = () => selectLanguage(i);
+    return b;
+  });
+  const add = el("button", { type: "button", className: "lang add" }, el("span", { textContent: "+" }), "Add your own language");
+  add.setAttribute("aria-expanded", !$("custom").hidden);
+  add.setAttribute("aria-controls", "custom");
+  add.onclick = () => { $("custom").hidden = !$("custom").hidden; renderLangs(); if (!$("custom").hidden) $("c-wraps").focus(); };
+  $("langs").replaceChildren(...cards, add);
 }
 
 function renderGenerate() {
   const n = Math.max(0, Math.min(200, parseInt($("len").value, 10) || 0));
   const strings = lang().generate(n, GENERATE_LIMIT).slice(0, GENERATE_LIMIT);
-  $("count").textContent = strings.length >= GENERATE_LIMIT
-    ? `Too many strings: showing the first ${GENERATE_LIMIT}. Choose a smaller length for the full list.`
-    : `${strings.length} string(s) of length ≤ ${n}`;
-  $("chips").replaceChildren(...strings.map(s => {
-    const b = el("button", { className: "chip", type: "button", textContent: s || "ε", title: `length ${s.length}` });
-    b.onclick = () => { $("test").value = s; renderTest(); };
-    return b;
-  }));
+  $("count").replaceChildren(...(strings.length >= GENERATE_LIMIT
+    ? ["Too many strings: showing the first ", el("b", { textContent: GENERATE_LIMIT }), ". Choose a smaller length for the full list."]
+    : [el("b", { textContent: strings.length }), ` string${strings.length === 1 ? "" : "s"} of length ≤ ${n}`]));
+  $("chips").replaceChildren(...strings.map(s => chip(s, `length ${s.length}`)));
 }
 
-function renderTest() {
+function chip(s, title, extra = "") {
+  const b = el("button", { className: "chip " + extra, type: "button", textContent: s || "ε", title });
+  b.onclick = () => { $("test").value = s; renderTest(true); };
+  return b;
+}
+
+// Two strings in the language and one near miss, so there is always something to click.
+function renderTries() {
+  const L = lang(), found = L.generate(9, 300).filter(Boolean);
+  const yes = [...new Set([found[Math.min(2, found.length - 1)], found[found.length - 1]])].filter(Boolean);
+  const alphabet = [...new Set(L.wraps.flat().join("") + L.bases.join(""))];
+  let no;
+  for (const s of [...found].reverse()) {
+    for (const c of alphabet) {
+      const t = s.slice(0, -1) + c;
+      if (!L.derive(t)) { no = t; break; }
+    }
+    if (no !== undefined) break;
+  }
+  $("tries").replaceChildren("Try:", ...yes.map(s => chip(s, "In the language")),
+    ...(no !== undefined ? [chip(no, "Not in the language", "no")] : []));
+}
+
+function renderTest(animate = false) {
   const s = $("test").value.trim();
-  const steps = lang().derivationSteps(s);
-  if (steps) {
+  const rules = lang().derive(s);
+  const shown = `“${s || "ε"}”`;
+  if (rules) {
     $("result").replaceChildren(
-      el("div", { className: "verdict ok" }, "Accepted ✔ ", el("span", { textContent: `“${s || "ε"}” is in the language` })),
-      el("div", { className: "steps", textContent: steps }));
-    drawTree(lang().derive(s));
+      el("div", { className: "verdict ok" }, el("strong", { textContent: "Accepted ✔" }), el("span", { textContent: `${shown} is in the language, in ${rules.length} step${rules.length === 1 ? "" : "s"}.` })),
+      stepsList(rules));
+    drawTree(rules, animate);
   } else {
     const [i, j] = lang().whyRejected(s);
+    const rest = s.slice(i, j) || "ε";
     $("result").replaceChildren(
-      el("div", { className: "verdict bad" }, "Rejected ✘ ", el("span", { textContent: "no rule can produce the part left over" })),
-      el("div", { className: "steps" }, s.slice(0, i),
-        el("span", { className: "leftover", textContent: s.slice(i, j) || "ε" }), s.slice(j)));
+      el("div", { className: "verdict bad" }, el("strong", { textContent: "Rejected ✘" }), el("span", { textContent: `${shown} is not in the language.` })),
+      el("div", { className: "peel" }, el("span", { className: "gone", textContent: s.slice(0, i) }),
+        el("span", { className: "left", textContent: rest }), el("span", { className: "gone", textContent: s.slice(j) })),
+      el("p", { className: "why", textContent: i > 0
+        ? `Matching outer symbols are crossed out. What is left, “${rest}”, is not a base string and no rule wraps it.`
+        : `No rule's outer symbols match, and “${rest}” is not a base string.` }));
     $("tree").replaceChildren();
   }
 }
 
+// Each sentential form, with the symbols the rule just added highlighted.
+function stepsList(rules) {
+  const items = [el("li", {}, el("span", { className: "nt", textContent: "S" }), el("span", { className: "r", textContent: "start" }))];
+  let left = "", right = "";
+  for (const rule of rules) {
+    if (rule[0] === "wrap") {
+      const [, l, r] = rule;
+      items.push(el("li", {}, el("span", {}, left, el("mark", { textContent: l }), el("span", { className: "nt", textContent: "S" }), el("mark", { textContent: r }), right),
+        el("span", { className: "r", textContent: `S → ${l}S${r}` })));
+      left += l; right = r + right;
+    } else {
+      const base = rule[1];
+      items.push(el("li", {}, el("span", {}, left, el("mark", { textContent: base || (left + right ? "" : "ε") }), right),
+        el("span", { className: "r", textContent: `S → ${base || "ε"}` })));
+    }
+  }
+  if (items.length > STEPS_SHOWN + 2) {
+    const k = STEPS_SHOWN / 2;
+    items.splice(k, items.length - 2 * k, el("li", { className: "more", textContent: `… ${items.length - 2 * k} more steps …` }));
+  }
+  return el("ol", { className: "steps", ariaLabel: "Derivation" }, ...items);
+}
+
 // Parse tree: one S per level, wrap symbols either side, base string at the bottom.
-function drawTree(rules) {
+function drawTree(rules, animate) {
   if (rules.length > TREE_MAX_STEPS) {
-    $("tree").replaceChildren(el("p", { className: "note", textContent: `Parse tree hidden: ${rules.length} steps (shown up to ${TREE_MAX_STEPS}).` }));
+    $("tree").replaceChildren(el("p", { className: "why", textContent: `Parse tree hidden: ${rules.length} steps (drawn up to ${TREE_MAX_STEPS}).` }));
     return;
   }
-  const NS = "http://www.w3.org/2000/svg", gap = 44, cx = 160, dx = 70;
+  const NS = "http://www.w3.org/2000/svg", gap = 52, R = 14, cw = 9.5;
+  const widest = Math.max(1, ...rules.flatMap(r => r.slice(1).map(t => t.length)));
+  const dx = Math.max(64, widest * cw + 40), cx = dx + widest * cw / 2 + 24;
   const svg = document.createElementNS(NS, "svg");
-  const add = (tag, attrs, text) => {
+  const make = (parent, tag, attrs, text) => {
     const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     if (text !== undefined) e.textContent = text;
-    svg.append(e);
+    parent.append(e);
+    return e;
+  };
+  const leaf = (g, x, y, t) => {
+    const w = Math.max(28, t.length * cw + 16);
+    const box = make(g, "g", { class: "t" });
+    make(box, "rect", { x: x - w / 2, y: y - 14, width: w, height: 28, rx: 6 });
+    make(box, "text", { x, y, "text-anchor": "middle" }, t);
   };
   rules.forEach((rule, k) => {
-    const y = 20 + k * gap, y2 = y + gap;
-    add("text", { x: cx, y, "text-anchor": "middle", class: "nt" }, "S");
+    const y = 22 + k * gap, y2 = y + gap;
+    const g = make(svg, "g", { style: `animation-delay:${k * 45}ms` });
     const kids = rule[0] === "wrap"
       ? [[cx - dx, rule[1]], [cx + dx, rule[2]]].filter(([, t]) => t)
       : [[cx, rule[1] || "ε"]];
     for (const [x, t] of kids) {
-      add("line", { x1: cx, y1: y + 6, x2: x, y2: y2 - 14 });
-      add("text", { x, y: y2, "text-anchor": "middle" }, t);
+      make(g, "line", { x1: cx, y1: y + R, x2: x, y2: y2 - 14 });
+      leaf(g, x, y2, t);
     }
-    if (rule[0] === "wrap") add("line", { x1: cx, y1: y + 6, x2: cx, y2: y2 - 14 });
+    if (rule[0] === "wrap") make(g, "line", { x1: cx, y1: y + R, x2: cx, y2: y2 - R });
+    const s = make(g, "g", { class: "s" });
+    make(s, "circle", { cx, cy: y, r: R });
+    make(s, "text", { x: cx, y, "text-anchor": "middle" }, "S");
   });
-  const h = 20 + rules.length * gap + 10;
-  svg.setAttribute("viewBox", `0 0 ${cx * 2} ${h}`);
-  svg.setAttribute("width", cx * 2);
-  svg.setAttribute("height", h);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "Parse tree");
+  const w = cx * 2, h = 22 + rules.length * gap + 18;
+  for (const [k, v] of Object.entries({ viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: "img", "aria-label": "Parse tree" })) svg.setAttribute(k, v);
+  $("tree").classList.toggle("play", animate);
   $("tree").replaceChildren(svg);
 }
 
-function addCustom() {
+function addCustom(e) {
+  e.preventDefault();
   try {
     const wraps = $("c-wraps").value.split(/\s+/).filter(Boolean).map(w => {
       const k = w.indexOf(",");
@@ -290,23 +471,22 @@ function addCustom() {
     });
     const bases = $("c-bases").value.split(/\s+/).filter(Boolean).map(b => b.toLowerCase() === "eps" ? "" : b);
     LANGUAGES.push(new Language($("c-name").value.trim() || "Custom language", wraps, bases, "User-defined"));
-    fillLanguages(LANGUAGES.length - 1);
     $("c-err").textContent = "";
-    renderLanguage();
-  } catch (e) {
-    $("c-err").textContent = `Could not add language: ${e.message}`;
+    $("c-form").reset();
+    $("custom").hidden = true;
+    selectLanguage(LANGUAGES.length - 1);
+  } catch (err) {
+    $("c-err").textContent = `Could not add language: ${err.message}`;
   }
 }
 
-$("lang").onchange = renderLanguage;
 $("len-range").oninput = () => { $("len").value = $("len-range").value; renderGenerate(); };
-$("len").oninput = () => { $("len-range").value = $("len").value; renderGenerate(); };
-$("test").oninput = renderTest;
-$("c-add").onclick = addCustom;
-fillLanguages();
-renderLanguage();
+$("len").oninput = () => { $("len-range").value = Math.min(24, $("len").value); renderGenerate(); };
+$("test").oninput = () => renderTest(false);
+$("c-form").onsubmit = addCustom;
+selectLanguage(0);
 
-// ------------------------------------------------------------------ self-test (open with #test)
+// ------------------------------------------------------------------ self-test (open with #test or the top-bar link)
 function selfTest() {
   const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -336,12 +516,14 @@ function selfTest() {
   }
   return "All self-tests passed.";
 }
-if (location.hash === "#test") {
+function runSelfTest() {
   let msg;
   try { msg = selfTest(); } catch (e) { msg = "Self-test FAILED: " + e.message; }
   console.log(msg);
   $("footer").textContent = msg;
 }
+if (location.hash === "#test") runSelfTest();
+window.addEventListener("hashchange", () => { if (location.hash === "#test") runSelfTest(); });
 </script>
 </body>
 </html>
